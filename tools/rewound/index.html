@@ -594,7 +594,7 @@ document.addEventListener('keydown',e=>{if(!$('#story').classList.contains('open
   if(e.key==='ArrowRight')show(story.i+1);else if(e.key==='ArrowLeft')show(story.i-1);else if(e.key==='Escape')closeStory();else if(e.key===' '){e.preventDefault();setPause(!story.paused)}});
 }
 </script>
-<style>body:has(.story.open) #backToSite{display:none}</style>
+<style>body:has(.story.open) #backToSite{display:none!important}</style>
 <a id="backToSite" href="../../#tools" style="position:fixed;left:14px;bottom:14px;z-index:2147483647;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#1c1a18;color:#f2efe8;border:1px solid #3a3631;font:600 14px/1 system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)">&larr; Back to site</a>
 </body>
 </html>
