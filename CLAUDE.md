@@ -16,6 +16,9 @@ Plain static site: no build step. Push to `main` and it is live in 1 to 2 minute
 
 ## The swarm intro (main screen)
 
+**Turned off for now (Dec 29, 2026, Connor's ask):** `window.SWARM_ENABLED = false` at the top of
+`index.html`. Keep the code and the footer credit. Set it to `true` to bring the intro back.
+
 - Based on Swarm Rebuild (github.com/DhvanilPatel/swarm-cursors, v1.2.0), which is built on
   Joel Califa's Swarm. Both gave permission by email (Nov 2026).
 - **Joel's condition: credit in the footer.** Keep the `<footer class="credit">` line in `index.html`.

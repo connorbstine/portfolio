@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
   /* MASTER SWITCH: false = no welcome menu, no swarm, site shows instantly for everyone. */
-  window.SWARM_ENABLED = true;
+  window.SWARM_ENABLED = false; // intro off for now (Dec 2026). Set to true to bring it back.
   try {
     var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (window.SWARM_ENABLED && !calm) document.documentElement.classList.add("sw-pending");
