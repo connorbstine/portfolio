@@ -143,12 +143,15 @@ html.can-back nav .navback{visibility:visible}nav .navback:hover{opacity:1}
       if (seen.has(el.textContent)) { el.tabIndex = -1; el.setAttribute("aria-hidden", "true"); return; }
       seen.add(el.textContent);
       if (["ASMRSpreads", "Teaching on Skool", "Blender", "Study Pipeline", "Claude Wrapped", "Rewound"].includes(el.dataset.k)) { el.tabIndex = 0; el.setAttribute("role", "button"); } }); }); current(open ? "Projects" : s.v); document.documentElement.classList.toggle("can-back", s.n > 0); };
-  const log = (s, replace) => { try { history[replace ? "replaceState" : "pushState"](s, ""); } catch {} };
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const link = (s) => s.p != null ? '#projects/' + slug(P[s.p].t) : s.v === 'Projects' && s.m === 'Videos' ? '#videos' : s.v === 'Home' ? location.pathname + location.search : '#' + s.v.toLowerCase();
+  const fromLink = () => { const h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); const p = P.findIndex((x) => h === 'projects/' + slug(x.t)); if (p >= 0) return { v: 'Projects', p, n: 0 }; if (h === 'videos') return { v: 'Projects', m: 'Videos', n: 0 }; const v = ['Projects', 'Teaching', 'Skills', 'Contact'].find((x) => x.toLowerCase() === h); return { v: v || 'Home', n: 0 }; };
+  const log = (s, replace) => { try { history[replace ? "replaceState" : "pushState"](s, "", link(s)); } catch {} };
   let at = { v: "Home", n: 0 };
-  try { at = history.state || at; } catch {} // a refresh stays on the same page
+  try { at = history.state || fromLink(); } catch {} // a refresh stays on the same page
   const visit = (s) => { if (s.v === at.v && s.p === at.p && mode === (at.m || mode)) { scrollTo(0, 0); return; } s = { ...s, m: mode }; log({ ...at, y: scrollY }, true); at = { ...s, n: (at.n || 0) + 1 }; log(at); draw(at); scrollTo(0, 0); };
   const show = (name) => visit({ v: name });
-  addEventListener("popstate", (e) => { at = e.state || { v: "Home", n: 0 }; draw(at); scrollTo(0, at.y || 0); });
+  addEventListener("popstate", (e) => { at = e.state || fromLink(); draw(at); scrollTo(0, at.y || 0); });
   let timer;
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
