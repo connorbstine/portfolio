@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Claude Wrapped</title>
+<style>
+:root{--bg:#1a1614;--card:#262120;--ink:#f4ede6;--mute:#b5a9a0;--a:#d97757}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 18px}h1{font:500 clamp(34px,8vw,56px)/1.1 Georgia,serif;margin:0 0 10px;text-align:center}
+h2{font:500 22px Georgia,serif;margin:0 0 14px}.mute{color:var(--mute)}.c{text-align:center}
+.drop{display:block;margin:28px 0;padding:44px 20px;border:2px dashed var(--a);border-radius:18px;text-align:center;cursor:pointer;background:var(--card)}
+.drop.over{background:#3a2a23}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid var(--ink)}
+.card{background:var(--card);border-radius:18px;padding:22px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.grid .card{margin:0;text-align:center}
+.grid b{display:block;font:600 34px Georgia,serif;color:var(--a);overflow-wrap:anywhere}
+.bars{display:flex;align-items:flex-end;gap:3px;height:130px}.bars i{flex:1;background:var(--a);border-radius:4px 4px 0 0;min-height:2px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+button{background:var(--a);color:#1a1614;border:0;border-radius:10px;padding:10px 20px;font:600 15px inherit;cursor:pointer}
+ol{padding-left:20px}#err{color:#ffb4a0;text-align:center}
+</style></head><body><a href="../../" onclick="if(document.referrer){history.back();return false}" style="position:fixed;left:14px;top:14px;color:#f4ede6;text-decoration:none;font-weight:600">← Back to site</a><main>
+<section id="intro">
+<h1>Claude Wrapped</h1><p class="c mute">Your year with Claude, made from your own export</p>
+<label class="drop" id="drop"><input type="file" id="file" accept=".zip,.json"><b>Choose your export file</b><br><span class="mute">the .zip from Claude, or conversations.json</span></label>
+<p id="err" role="alert"></p>
+<div class="card"><h2>How to get your file</h2><ol><li>In Claude, open Settings, then Privacy</li><li>Choose Export data</li><li>Download the file from the email Claude sends you, then drop it here</li></ol></div>
+<p class="c mute">Your file is read inside your browser and never uploaded</p>
+</section>
+<section id="out" hidden></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const num = (n) => n.toLocaleString();
+
+// pulls conversations.json out of the export zip without any library
+async function fromZip(buf) {
+  const v = new DataView(buf); let end = buf.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("That zip file looks damaged");
+  let at = v.getUint32(end + 16, true);
+  for (let i = v.getUint16(end + 10, true); i > 0; i--) {
+    const method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true), n = v.getUint16(at + 28, true), skip = v.getUint16(at + 30, true) + v.getUint16(at + 32, true), local = v.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, at + 46, n));
+    if (name.endsWith("conversations.json")) {
+      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const data = new Blob([new Uint8Array(buf, start, size)]);
+      return new Response(method === 8 ? data.stream().pipeThrough(new DecompressionStream("deflate-raw")) : data.stream()).text();
+    }
+    at += 46 + n + skip;
+  }
+  throw new Error("There is no conversations.json in that zip");
+}
+
+const words = (m) => { const t = m.text || (Array.isArray(m.content) ? m.content.map((c) => c.text || "").join(" ") : ""); return (t.match(/\S+/g) || []).length; };
+const day = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+function stats(list) {
+  if (!Array.isArray(list) || !list.some((c) => c && Array.isArray(c.chat_messages))) throw new Error("That doesn't look like a Claude export");
+  const s = { chats: 0, sent: 0, replies: 0, typed: 0, read: 0, days: new Set(), months: {}, hours: Array(24).fill(0), week: Array(7).fill(0), long: ["", 0], first: null, last: null };
+  for (const c of list) {
+    const msgs = (c && c.chat_messages) || []; if (!msgs.length) continue;
+    s.chats++;
+    if (msgs.length > s.long[1]) s.long = [c.name || "Untitled chat", msgs.length];
+    for (const m of msgs) {
+      const mine = m.sender === "human";
+      if (mine) { s.sent++; s.typed += words(m); } else { s.replies++; s.read += words(m); }
+      const d = new Date(m.created_at || c.created_at); if (isNaN(d)) continue;
+      if (!s.first || d < s.first) s.first = d; if (!s.last || d > s.last) s.last = d;
+      if (!mine) continue;
+      s.days.add(day(d)); s.hours[d.getHours()]++; s.week[d.getDay()]++;
+      const k = day(d).slice(0, 7); s.months[k] = (s.months[k] || 0) + 1;
+    }
+  }
+  if (!s.sent) throw new Error("There are no messages in that file");
+  let run = 0, prev = null; s.streak = 0;
+  for (const k of [...s.days].sort()) {
+    const t = Date.parse(k + "T00:00:00Z"); run = prev !== null && t - prev === 864e5 ? run + 1 : 1; prev = t; s.streak = Math.max(s.streak, run);
+  }
+  return s;
+}
+
+const bars = (vals, from, to, label) => { const max = Math.max(1, ...vals); return `<div class="bars" role="img" aria-label="${label}">${vals.map((v) => `<i style="height:${(v / max) * 100}%" title="${v}"></i>`).join("")}</div><div class="ends"><span>${from}</span><span>${to}</span></div>`; };
+
+function show(s) {
+  const months = Object.keys(s.months).sort().slice(-12);
+  const name = (k) => new Date(+k.slice(0, 4), +k.slice(5) - 1).toLocaleString(undefined, { month: "short", year: "numeric" });
+  const top = (a) => a.indexOf(Math.max(...a));
+  const hour = top(s.hours), dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][top(s.week)];
+  const tile = (n, l) => `<div class="card"><b>${n}</b><span class="mute">${l}</span></div>`;
+  $("#out").innerHTML = `<h1>Your Claude Wrapped</h1><p class="c mute">${s.first.toLocaleDateString()} to ${s.last.toLocaleDateString()}</p>
+  <div class="grid">${tile(num(s.chats), "chats")}${tile(num(s.sent), "messages you sent")}${tile(num(s.typed), "words you typed")}${tile(num(s.read), "words Claude wrote back")}${tile(num(s.days.size), "days you showed up")}${tile(num(s.streak), "days in your longest streak")}</div>
+  <div class="card"><h2>Your months</h2>${bars(months.map((m) => s.months[m]), name(months[0]), name(months.at(-1)), "Messages per month")}</div>
+  <div class="card"><h2>Your busiest hour is ${((hour + 11) % 12) + 1} ${hour < 12 ? "AM" : "PM"}</h2>${bars(s.hours, "midnight", "11 PM", "Messages per hour of the day")}</div>
+  <div class="card"><h2>${dayName} is your Claude day</h2><p>Your longest chat was <b>${esc(s.long[0])}</b>, with ${num(s.long[1])} messages</p></div>
+  <p class="c"><button id="again">Use a different file</button></p>`;
+  $("#intro").hidden = true; $("#out").hidden = false; scrollTo(0, 0);
+  $("#again").onclick = () => location.reload();
+}
+
+async function load(file) {
+  if (!file) return;
+  $("#err").textContent = "Reading your file...";
+  try {
+    const buf = await file.arrayBuffer();
+    const zip = buf.byteLength > 4 && new DataView(buf).getUint32(0, true) === 0x04034b50;
+    const text = zip ? await fromZip(buf) : new TextDecoder().decode(buf);
+    let data; try { data = JSON.parse(text); } catch { throw new Error("Choose the .zip from Claude or its conversations.json"); }
+    show(stats(data)); $("#err").textContent = "";
+  } catch (e) { $("#err").textContent = e.message; }
+}
+$("#file").onchange = (e) => { load(e.target.files[0]); e.target.value = ""; };
+const drop = $("#drop");
+for (const t of ["dragover", "dragleave", "drop"]) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.toggle("over", t === "dragover"); if (t === "drop") load(e.dataTransfer.files[0]); });
+</script></body></html>

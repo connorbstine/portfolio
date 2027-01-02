@@ -3,6 +3,12 @@
 Live site: https://connorbstine.github.io/portfolio/ (GitHub Pages, deploys from `main`, root folder).
 Plain static site: no build step. Push to `main` and it is live in 1 to 2 minutes.
 
+## Design from Jan 2027
+
+`index.html` is now a single generated page with tabs (Home, Projects, Teaching, Skills, Contact) and media in `brand/`,
+`teaching/`, `videos/`. The notes below about `ITEMS` and the swarm intro describe the earlier page (see git history).
+The footer keeps the Swarm credit while `vendor/swarm.js` is in the repo.
+
 ## Layout
 
 - `index.html` is the whole main site: welcome menu, tabs (Portfolio / Projects / Tools), cards, footer.
