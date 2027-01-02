@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rewound — your real listening year</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -285,7 +285,7 @@ button{cursor:pointer}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -421,7 +421,7 @@ function compute(o){
 
 /* ---------- dashboard ---------- */
 function yearsList(){const ys=new Set();for(const r of ALL)ys.add(new Date(r.t).getFullYear());return[...ys].sort((a,b)=>b-a)}
-function start(recs,sample){
+function start(recs,sample){var q0=document.querySelector("#q");if(q0&&q0.value){q0.value="";q0.dispatchEvent(new Event("input",{bubbles:true}))}
   ALL=recs.sort((a,b)=>a.t-b.t);isSample=sample;firstSeen=new Map();
   for(const r of ALL)if(r.kind==='music'&&!firstSeen.has(r.artist))firstSeen.set(r.artist,r.t);
   const ys=yearsList();const now=new Date();
@@ -595,6 +595,8 @@ document.addEventListener('keydown',e=>{if(!$('#story').classList.contains('open
 }
 </script>
 <style>body:has(.story.open) #backToSite{display:none!important}</style>
-<a id="backToSite" href="../../#tools" style="position:fixed;left:14px;bottom:14px;z-index:2147483647;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#1c1a18;color:#f2efe8;border:1px solid #3a3631;font:600 14px/1 system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)">&larr; Back to site</a>
+<a id="backToSite" href="../../" style="position:fixed;left:14px;bottom:14px;z-index:2147483647;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#1c1a18;color:#f2efe8;border:1px solid #3a3631;font:600 14px/1 system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)">&larr; Back to site</a>
 </body>
 </html>
+
+<style>@media(max-width:600px){.lh,.lr{grid-template-columns:1.6em minmax(0,1fr) 3em 3.4em 32px!important;gap:6px!important}}</style>
